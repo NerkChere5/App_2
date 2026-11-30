@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Image Gallery</string>
+    <string name="error_message">Не удалось загрузить данные</string>
+    <string name="retry">Повторить</string>
+    <string name="notification_title">Информация о картинке</string>
+    <string name="notification_text">Порядковый номер: %1$d</string>
+    <string name="channel_name">Уведомления о картинках</string>
+    <string name="channel_description">Показывает номер выбранной картинки</string>
+</resources>
