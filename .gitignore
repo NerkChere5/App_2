@@ -17,7 +17,7 @@
 /.idea/modules.xml
 /.idea/navEditor.xml
 /.idea/workspace.xml
-/build
+*/build*
 /captures
 /local.properties
 bin/

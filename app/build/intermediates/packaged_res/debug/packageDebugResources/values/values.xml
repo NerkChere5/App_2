@@ -14,5 +14,6 @@
     <string name="notification_text">Порядковый номер: %1$d</string>
     <string name="notification_title">Информация о картинке</string>
     <string name="retry">Повторить</string>
+    <string name="toast_image_number">Номер картинки: %1$d</string>
     <style name="Theme.ImageGalleryApp" parent="android:Theme.Material.Light.NoActionBar"/>
 </resources>
