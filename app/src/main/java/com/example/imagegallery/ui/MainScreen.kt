@@ -16,9 +16,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,20 +35,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.imagegallery.R
-import com.example.imagegallery.data.PicsumImage
+import com.example.imagegallery.data.DogImage
 import com.example.imagegallery.utils.NotificationHelper
 
 @Composable
 fun MainScreen(viewModel: MainViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
-    val listState = rememberLazyListState()
+    val gridState = rememberLazyStaggeredGridState()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -66,12 +68,12 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
     }
 
     // Бесконечный скролл
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+    LaunchedEffect(gridState) {
+        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
             .collect { lastVisible ->
                 if (lastVisible != null) {
-                    val total = listState.layoutInfo.totalItemsCount
-                    if (lastVisible >= total - 3) {
+                    val total = gridState.layoutInfo.totalItemsCount
+                    if (lastVisible >= total - 4) {
                         viewModel.loadImages()
                     }
                 }
@@ -80,16 +82,37 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
 
     when (val state = uiState) {
         is UiState.Loading -> {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator()
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Загрузка...")
+                }
             }
         }
 
         is UiState.Error -> {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = stringResource(R.string.error_message))
-                    Spacer(Modifier.height(16.dp))
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.error_message),
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = state.message,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
                     Button(onClick = { viewModel.retry() }) {
                         Text(stringResource(R.string.retry))
                     }
@@ -98,13 +121,18 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
         }
 
         is UiState.Success -> {
-            LazyColumn(
-                state = listState,
+            LazyVerticalStaggeredGrid(
+                columns = StaggeredGridCells.Fixed(2),
+                state = gridState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalItemSpacing = 8.dp
             ) {
-                itemsIndexed(state.images) { index, image ->
+                itemsIndexed(
+                    items = state.images,
+                    key = { _, image -> image.id }
+                ) { index, image ->
                     ImageCard(
                         image = image,
                         onClick = {
@@ -113,10 +141,11 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
                     )
                 }
 
+                // Индикатор догрузки
                 if (state.isLoadingMore) {
                     item {
                         Box(
-                            Modifier
+                            modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(16.dp),
                             contentAlignment = Alignment.Center
@@ -131,11 +160,13 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
 }
 
 @Composable
-fun ImageCard(image: PicsumImage, onClick: () -> Unit) {
-    val aspectRatio = if (image.height != 0) {
-        image.width.toFloat() / image.height.toFloat()
-    } else {
-        1f
+fun ImageCard(image: DogImage, onClick: () -> Unit) {
+    val aspectRatio = when (image.id.toIntOrNull()?.rem(5) ?: 0) {
+        0 -> 0.75f
+        1 -> 1.0f
+        2 -> 0.85f
+        3 -> 1.15f
+        else -> 0.95f
     }
 
     Card(
@@ -146,14 +177,20 @@ fun ImageCard(image: PicsumImage, onClick: () -> Unit) {
     ) {
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
-                .data(image.download_url)
-                .crossfade(true)
+                .data(image.url)
+                .crossfade(300)
                 .build(),
-            contentDescription = image.author,
+            contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(aspectRatio)
+                .aspectRatio(aspectRatio),
+            placeholder = androidx.compose.ui.graphics.painter.ColorPainter(
+                androidx.compose.ui.graphics.Color(0xFFE0E0E0)
+            ),
+            error = androidx.compose.ui.graphics.painter.ColorPainter(
+                androidx.compose.ui.graphics.Color(0xFFFFCDD2)
+            )
         )
     }
 }

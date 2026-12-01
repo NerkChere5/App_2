@@ -1,12 +1,11 @@
 package com.example.imagegallery.data
 
 import retrofit2.http.GET
-import retrofit2.http.Query
+import retrofit2.http.Path
 
-interface PicsumApi {
-    @GET("v2/list")
+interface DogApi {
+    @GET("breeds/image/random/{count}")
     suspend fun getImages(
-        @Query("page") page: Int,
-        @Query("limit") limit: Int = 20
-    ): List<PicsumImage>
+        @Path("count") count: Int = 20
+    ): DogResponse
 }

@@ -1,10 +1,12 @@
 package com.example.imagegallery.data
 
-data class PicsumImage(
+data class DogResponse(
+    val message: List<String>,
+    val status: String
+)
+
+// Для удобства будем хранить так:
+data class DogImage(
     val id: String,
-    val author: String,
-    val width: Int,
-    val height: Int,
-    val url: String,
-    val download_url: String
+    val url: String
 )

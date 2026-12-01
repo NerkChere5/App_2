@@ -2,7 +2,7 @@ package com.example.imagegallery.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.imagegallery.data.PicsumImage
+import com.example.imagegallery.data.DogImage
 import com.example.imagegallery.data.RetrofitClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,17 +14,15 @@ class MainViewModel : ViewModel() {
     private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
-    private val allImages = mutableListOf<PicsumImage>()
-    private var currentPage = 1
+    private val allImages = mutableListOf<DogImage>()
     private var isLoading = false
-    private var endReached = false
 
     init {
         loadImages(isInitial = true)
     }
 
     fun loadImages(isInitial: Boolean = false) {
-        if (isLoading || endReached) return
+        if (isLoading) return
 
         viewModelScope.launch {
             isLoading = true
@@ -39,22 +37,24 @@ class MainViewModel : ViewModel() {
             }
 
             try {
-                val newImages = RetrofitClient.api.getImages(page = currentPage)
-
-                if (newImages.isEmpty()) {
-                    endReached = true
-                } else {
-                    allImages.addAll(newImages)
-                    currentPage++
+                val response = RetrofitClient.api.getImages(20)
+                val newImages = response.message.mapIndexed { index, url ->
+                    DogImage(
+                        id = "${allImages.size + index}",
+                        url = url
+                    )
                 }
+
+                allImages.addAll(newImages)
 
                 _uiState.value = UiState.Success(
                     images = allImages.toList(),
                     isLoadingMore = false
                 )
             } catch (e: Exception) {
+                val errorMessage = e.message ?: e.javaClass.simpleName
                 if (isInitial || allImages.isEmpty()) {
-                    _uiState.value = UiState.Error(e.message ?: "Ошибка загрузки")
+                    _uiState.value = UiState.Error(errorMessage)
                 } else {
                     _uiState.value = UiState.Success(
                         images = allImages.toList(),
@@ -68,8 +68,6 @@ class MainViewModel : ViewModel() {
     }
 
     fun retry() {
-        currentPage = 1
-        endReached = false
         allImages.clear()
         loadImages(isInitial = true)
     }
