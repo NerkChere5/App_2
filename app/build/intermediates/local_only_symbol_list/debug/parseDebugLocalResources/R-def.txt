@@ -18,6 +18,7 @@ string error_message
 string notification_text
 string notification_title
 string retry
+string toast_image_number
 style Theme.ImageGalleryApp
 xml backup_rules
 xml data_extraction_rules

@@ -6,4 +6,5 @@
     <string name="notification_text">Порядковый номер: %1$d</string>
     <string name="channel_name">Уведомления о картинках</string>
     <string name="channel_description">Показывает номер выбранной картинки</string>
+    <string name="toast_image_number">Номер картинки: %1$d</string>
 </resources>

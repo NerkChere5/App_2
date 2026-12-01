@@ -137,6 +137,11 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
                         image = image,
                         onClick = {
                             NotificationHelper.showImageInfo(context, index)
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.toast_image_number, index + 1),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
                         }
                     )
                 }
